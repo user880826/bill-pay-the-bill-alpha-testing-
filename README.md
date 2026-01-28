@@ -1,6 +1,5 @@
 # Bill pay the Bill (Accounting Web APP) (Testing)
 
-> "Making money talk less awkward, more hilarious, and absolutely hassle-free."
 
 Bill pay the Bill is a friction-free group expense splitting tool designed specifically for trips and parties. Unlike traditional accounting apps that are often too serious or require tedious downloads, Bill offers a web-based, instant-join experience.
 
