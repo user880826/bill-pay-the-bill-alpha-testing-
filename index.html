@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>記帳狗勾 - Accounting Doggo</title>
+    <style>
+        :root {
+            --primary: #FF6B4A;
+            --primary-dark: #E65100;
+            --secondary: #FFF0EB;
+            --bg-color: #F7F8FA;
+            --surface: #FFFFFF;
+            --text-main: #2D3748;
+            --text-sub: #718096;
+            --border-radius: 16px;
+            --shadow-sm: 0 2px 4px rgba(0,0,0,0.05);
+            --dog-brown: #8B4513;
+            --chart-green: #48BB78;
+            --chart-red: #F56565;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #EDF2F7;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            height: 100vh;
+            color: var(--text-main);
+            overflow: hidden;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 414px;
+            background-color: var(--bg-color);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 0 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+
+        .navbar {
+            padding: 16px 20px;
+            background: var(--surface);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 17px;
+            position: relative;
+            box-shadow: var(--shadow-sm);
+            z-index: 10;
+        }
+        .nav-left, .nav-right {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--primary);
+            font-size: 15px;
+            cursor: pointer;
+            padding: 10px;
+        }
+        .nav-left { left: 10px; }
+        .nav-right { right: 10px; }
+
+        .content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            scrollbar-width: none; 
+        }
+        .content::-webkit-scrollbar { display: none; }
+
+        .card {
+            background: var(--surface);
+            border-radius: var(--border-radius);
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid rgba(0,0,0,0.02);
+        }
+
+
+        .tx-card {
+            background: white; border-radius: 12px; padding: 12px; margin-bottom: 10px;
+            display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #f0f0f0;
+        }
+        .tx-icon {
+            width: 40px; height: 40px; background: #F7F9FC; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center; font-size: 20px; margin-right: 12px;
+        }
+        .tx-info { flex: 1; }
+        .tx-title { font-weight: 600; font-size: 15px; color: var(--text-main); }
+        .tx-meta { font-size: 12px; color: var(--text-sub); margin-top: 2px; }
+        .tx-amount { font-weight: bold; font-size: 16px; color: var(--text-main); }
+
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(255, 107, 74, 0.2);
+            transition: background 0.2s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .btn:active { background-color: var(--primary-dark); }
+        .btn.loading { opacity: 0.7; pointer-events: none; }
+        .btn.loading::after {
+            content: ""; width: 16px; height: 16px; border: 2px solid #fff; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; margin-left: 10px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+
+        .btn-outline {
+            background: white; border: 2px dashed #E2E8F0; color: var(--text-sub); box-shadow: none;
+        }
+        .btn-outline:active {
+            background: #F7F8FA; border-color: var(--primary); color: var(--primary);
+        }
+
+
+        .input-group { margin-bottom: 16px; text-align: left; }
+        .label { display: block; font-size: 13px; color: var(--text-sub); margin-bottom: 6px; }
+        .input-field {
+            width: 100%; padding: 12px; border: 1px solid #E2E8F0; border-radius: 10px; font-size: 16px; box-sizing: border-box; outline: none; background: #fff;
+        }
+        .input-field:focus { border-color: var(--primary); }
+        
+
+        .required-mark { color: #E53E3E; margin-left: 4px; font-weight: bold; }
+
+
+        .member-chips {
+            display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 10px;
+        }
+        .member-chips::-webkit-scrollbar { display: none; }
+        .member-chip {
+            background: #EDF2F7; padding: 6px 12px; border-radius: 20px; font-size: 13px; color: var(--text-main); white-space: nowrap; display: flex; align-items: center;
+        }
+        .member-chip.me {
+            background: var(--secondary); color: var(--primary); border: 1px solid var(--primary);
+        }
+        
+
+        .category-chips {
+            display: flex; gap: 10px; flex-wrap: wrap; padding: 4px; margin-bottom: 15px;
+        }
+        .category-chip {
+            background: white; border: 1px solid #E2E8F0; padding: 8px 16px; border-radius: 20px; font-size: 14px; 
+            color: var(--text-sub); white-space: nowrap; display: flex; align-items: center; gap: 5px; cursor: pointer; transition: all 0.2s;
+        }
+        .category-chip.active {
+            background: var(--secondary); color: var(--primary); border-color: var(--primary); font-weight: bold;
+        }
+
+
+        .manage-member-item {
+            display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid #eee; background: white;
+        }
+        .manage-member-item:first-child { border-top-left-radius: 12px; border-top-right-radius: 12px; }
+        .manage-member-item:last-child { border-bottom: none; border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
+        .edit-btn {
+            width: 30px; height: 30px; border-radius: 50%; background: #F0F4F8; color: #718096; border: none; font-size: 14px; display: flex; align-items: center; justify-content: center; cursor: pointer; margin-right: 8px;
+        }
+        
+
+        .settle-card {
+            background: white; border-radius: 16px; padding: 16px; margin-bottom: 12px;
+            display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06); border: 1px solid #eee;
+        }
+        .settle-info { display: flex; flex-direction: column; }
+        .settle-arrow { color: #A0AEC0; font-size: 14px; margin: 2px 0; display: flex; align-items: center; gap: 6px; }
+        .settle-amount { font-weight: 800; color: var(--primary); font-size: 20px; }
+        .settle-avatar {
+            width: 32px; height: 32px; border-radius: 50%; background: #EDF2F7; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #718096;
+        }
+
+
+        .balance-row {
+            display: flex; align-items: center; margin-bottom: 8px; font-size: 12px;
+        }
+        .balance-name {
+            width: 60px; text-align: right; margin-right: 8px; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .balance-bar-container {
+            flex: 1; display: flex; height: 16px; position: relative;
+        }
+        .balance-half {
+            flex: 1; display: flex; align-items: center;
+        }
+        .balance-half.left {
+            justify-content: flex-end; border-right: 1px solid #CBD5E0; /* 中線 */
+        }
+        .balance-half.right {
+            justify-content: flex-start;
+        }
+        .balance-bar {
+            height: 100%; border-radius: 4px; min-width: 2px;
+        }
+        .balance-bar.red { background: var(--chart-red); border-top-right-radius: 0; border-bottom-right-radius: 0; }
+        .balance-bar.green { background: var(--chart-green); border-top-left-radius: 0; border-bottom-left-radius: 0; }
+        
+        .balance-val {
+            width: 50px; margin-left: 8px; text-align: left; font-weight: 600;
+        }
+        .balance-val.red { color: var(--chart-red); }
+        .balance-val.green { color: var(--chart-green); }
+
+        .smart-suggestion-box {
+            background: #EDF2F7; padding: 10px; border-radius: 10px; font-size: 13px; color: #4A5568; 
+            margin-top: 15px; display: flex; align-items: center; gap: 8px;
+        }
+
+
+        .calc-display {
+            font-size: 40px; text-align: right; padding: 20px; color: var(--text-main);
+            border-bottom: 1px solid #E2E8F0; margin-bottom: 20px;
+        }
+        .user-scroll {
+            display: flex; gap: 12px; overflow-x: auto; padding: 4px; margin-bottom: 15px;
+        }
+        .user-scroll::-webkit-scrollbar { display: none; }
+        .user-avatar {
+            width: 44px; height: 44px; border-radius: 22px; background: #E2E8F0;
+            display: flex; align-items: center; justify-content: center; font-size: 12px;
+            color: var(--text-sub); border: 2px solid transparent; cursor: pointer; flex-shrink: 0;
+            transition: all 0.2s; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+        }
+        .user-avatar.active {
+            border-color: var(--primary); background: var(--secondary); color: var(--primary); font-weight: bold; transform: scale(1.1);
+        }
+        .numpad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .num-btn {
+            background: white; border-radius: 12px; height: 56px;
+            display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 500;
+            box-shadow: 0 2px 0 #E2E8F0; cursor: pointer;
+        }
+        .num-btn:active { background-color: #F7F7F7; transform: translateY(2px); box-shadow: none; }
+        .num-btn.primary { background: var(--primary); color: white; box-shadow: 0 2px 0 #C53030; }
+        
+
+        .page { display: none; height: 100%; flex-direction: column; }
+        .page.active { display: flex; }
+        .toast {
+            position: absolute; top: 60px; left: 50%; transform: translateX(-50%);
+            background: rgba(45, 55, 72, 0.95); color: white; padding: 10px 20px;
+            border-radius: 30px; font-size: 14px; opacity: 0; transition: opacity 0.3s;
+            pointer-events: none; z-index: 300;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(10px); }
+        
+        .fab {
+            position: absolute; bottom: 24px; right: 24px; width: 56px; height: 56px;
+            background: var(--primary); border-radius: 28px; color: white;
+            display: flex; align-items: center; justify-content: center; font-size: 28px;
+            box-shadow: 0 4px 12px rgba(255, 107, 74, 0.4); cursor: pointer; z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+
+
+    <div id="page-login" class="page active">
+        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:70%;">
+            <div style="font-size:64px; margin-bottom:10px;">🐶💦</div>
+            <h1 style="font-size:24px; margin:10px 0;">記帳狗勾</h1>
+            <p style="color:var(--text-sub);">Connecting to Backend...</p>
+        </div>
+        <div style="padding:30px;">
+            <button class="btn" onclick="login()">🚀 開始記帳</button>
+        </div>
+    </div>
+
+
+    <div id="page-dashboard" class="page">
+        <div class="navbar">我的行程</div>
+        <div class="content" id="trip-list-container">
+            <div style="text-align:center; margin-top:50px; color:#A0AEC0;">
+                還沒有行程，快建立一個吧！
+            </div>
+        </div>
+        <div style="padding:20px; background:white;">
+            <button class="btn" onclick="goToPage('page-create-trip')">＋ 建立新行程</button>
+        </div>
+    </div>
+
+
+    <div id="page-create-trip" class="page">
+        <div class="navbar"><div class="nav-left" onclick="goToPage('page-dashboard')">取消</div>建立行程</div>
+        <div class="content">
+            <div class="input-group">
+                <label class="label">行程名稱<span class="required-mark">*</span></label>
+                <input type="text" class="input-field" placeholder="例如：大阪五天四夜" id="new-trip-name">
+            </div>
+            
+
+            <div class="input-group">
+                <label class="label">我的暱稱<span class="required-mark">*</span></label>
+                <input type="text" class="input-field" id="creator-name" placeholder="例如：主揪阿強">
+            </div>
+
+            <div class="input-group">
+                <label class="label">總人數 (包含自己，將自動產生空白成員)</label>
+                <input type="number" class="input-field" id="initial-member-count" placeholder="例如：4" min="1" value="1">
+            </div>
+
+            <div class="input-group">
+                <label class="label">幣別</label>
+                <select class="input-field" id="new-trip-currency">
+                    <option value="TWD">TWD - 新台幣</option>
+                    <option value="JPY">JPY - 日圓</option>
+                    <option value="USD">USD - 美金</option>
+                </select>
+            </div>
+        </div>
+        <div style="padding:20px;">
+            <button class="btn" onclick="apiCreateTrip(this)">建立並開始</button>
+        </div>
+    </div>
+
+
+    <div id="page-trip-main" class="page">
+        <div class="navbar">
+            <div class="nav-left" onclick="goToPage('page-dashboard')">‹ 列表</div>
+            <span id="trip-title-display">行程</span>
+            <div class="nav-right" style="cursor:pointer; color:var(--primary);" onclick="goToSettlement()">結算</div>
+        </div>
+        <div class="content">
+
+            <div class="card" style="text-align: center; padding: 20px;">
+                <div id="dog-head" style="font-size: 60px; margin-bottom: 10px; transition: transform 0.2s;">🐶</div>
+                <div style="font-size:12px; color:var(--text-sub);">目前總支出</div>
+                <h2 style="font-size:32px; margin: 10px 0; color:var(--primary);">$<span id="total-amount">0</span></h2>
+            </div>
+
+
+            <div class="card" style="padding: 15px;">
+                <div style="font-size:13px; font-weight:bold; margin-bottom:10px; text-align:center;">餘額狀態</div>
+                <div id="balance-chart-container">
+
+                    <div style="text-align:center; color:#ccc; font-size:12px;">暫無數據</div>
+                </div>
+                
+   
+                <div id="smart-suggestion" class="smart-suggestion-box" style="display:none;">
+                    <span style="font-size:18px;">💡</span>
+                    <span id="suggestion-text"></span>
+                </div>
+            </div>
+            
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                <div style="font-size:13px; color:var(--text-sub);">行程成員</div>
+                <div style="font-size:13px; color:var(--primary); cursor:pointer; display:flex; align-items:center;" onclick="goToManageMembers()">
+                    ⚙️ 管理成員
+                </div>
+            </div>
+
+            <div id="identity-alert" style="display:none; background:#FFF5F5; color:#C53030; padding:10px; border-radius:8px; font-size:13px; margin-bottom:10px; cursor:pointer;" onclick="goToManageMembers()">
+                ⚠️ 你目前是「隱形房主」，請到管理成員設定身分。
+            </div>
+            
+            <div class="member-chips" id="member-list-display">
+
+            </div>
+
+            <div style="margin-bottom:10px; font-weight:bold; margin-top:20px;">最近明細</div>
+            <div id="transaction-list">
+
+                <div style="text-align:center; color:#A0AEC0; padding:20px;">暫無明細</div>
+            </div>
+        </div>
+        <div class="fab" onclick="prepareAddExpense()">＋</div>
+    </div>
+
+
+    <div id="page-manage-members" class="page">
+        <div class="navbar"><div class="nav-left" onclick="goToPage('page-trip-main')">返回</div>成員管理</div>
+        <div class="content">
+            <div class="input-group">
+                <button class="btn btn-outline" onclick="apiOneClickAddMember(this)">⚡ 一鍵新增成員</button>
+            </div>
+            
+            <div class="label" style="margin-top:20px; margin-bottom:10px;">目前成員名單 (點擊認領 / 編輯名稱)</div>
+            <div id="manage-members-list" style="border-radius:12px; overflow:hidden; box-shadow:var(--shadow-sm);">
+
+            </div>
+            <div style="font-size:12px; color:#A0AEC0; margin-top:10px; text-align:center;">
+                💡 點擊名字旁的「這是我」來切換身分
+            </div>
+        </div>
+    </div>
+
+
+    <div id="page-settle" class="page">
+        <div class="navbar"><div class="nav-left" onclick="goToPage('page-trip-main')">返回</div>結算報告</div>
+        <div class="content">
+            <div style="text-align:center; margin:20px 0;">
+                <div style="font-size:48px;">💰</div>
+                <h2 style="font-size:24px; margin:10px 0;">結算清單</h2>
+                <p style="color:var(--text-sub); font-size:14px;">最佳化轉帳路徑 (Feature D)</p>
+            </div>
+
+            <div id="settlement-loading" style="text-align:center; display:none; color:var(--text-sub);">
+                <div style="font-size:24px; animation:spin 1s infinite linear;">🔄</div>
+                計算中...
+            </div>
+            <div id="settlement-empty" style="text-align:center; display:none; color:#A0AEC0; margin-top:20px;">
+                目前沒有需要結算的債務 🎉
+            </div>
+
+            <div id="settlement-list" style="display:flex; flex-direction:column; gap:12px;">
+
+            </div>
+        </div>
+    </div>
+
+
+    <div id="page-add-expense" class="page">
+        <div class="navbar"><div class="nav-left" onclick="goToPage('page-trip-main')">取消</div>記一筆</div>
+        <div class="content" style="display:flex; flex-direction:column;">
+            <div class="calc-display">$<span id="input-display">0</span></div>
+            
+
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <div style="flex: 2;">
+                    <div class="label">消費項目</div>
+                    <input type="text" class="input-field" id="expense-desc" placeholder="例如: 午餐">
+                </div>
+                <div style="flex: 1;">
+                    <div class="label">日期</div>
+                    <input type="date" class="input-field" id="expense-date" style="font-size: 13px;">
+                </div>
+            </div>
+
+
+            <div class="label">類別</div>
+            <div class="category-chips" id="category-list">
+
+            </div>
+
+
+            <div style="margin-bottom:10px;">
+                <div class="label">誰先墊錢？</div>
+                <div class="user-scroll" id="payer-list">
+
+                </div>
+            </div>
+
+
+            <div style="margin-bottom:10px;">
+                <div class="label">分給誰？(點擊取消)</div>
+                <div class="user-scroll" id="split-list">
+
+                </div>
+            </div>
+
+            <div style="flex:1;"></div>
+
+            <div class="numpad">
+                <div class="num-btn" onclick="clearNumber()">C</div>
+                <div class="num-btn" onclick="backspace()">⌫</div>
+                <div class="num-btn" style="grid-column: span 2; background:#EDF2F7;"></div>
+
+                <div class="num-btn" onclick="addNumber(1)">1</div>
+                <div class="num-btn" onclick="addNumber(2)">2</div>
+                <div class="num-btn" onclick="addNumber(3)">3</div>
+                <div class="num-btn primary" style="grid-row: span 3; height:auto;" onclick="apiCreateExpense(this)">OK</div>
+
+                <div class="num-btn" onclick="addNumber(4)">4</div>
+                <div class="num-btn" onclick="addNumber(5)">5</div>
+                <div class="num-btn" onclick="addNumber(6)">6</div>
+
+                <div class="num-btn" onclick="addNumber(7)">7</div>
+                <div class="num-btn" onclick="addNumber(8)">8</div>
+                <div class="num-btn" onclick="addNumber(9)">9</div>
+                
+                <div class="num-btn" style="grid-column: span 3;" onclick="addNumber(0)">0</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">訊息</div>
+
+</div>
+
+<script>
+
+    const API_BASE = 'http://127.0.0.1:8000'; 
+    let currentUserId = localStorage.getItem('doggo_user_id');
+    let currentTripId = null;
+    let currentAmount = 0;
+    let currentMembers = []; 
+    let currentCategory = 'food'; 
+
+
+    const CATEGORIES = [
+        { id: 'food', name: '飲食', icon: '🍔' },
+        { id: 'shopping', name: '購物', icon: '🛍️' },
+        { id: 'accommodation', name: '住宿', icon: '🏨' },
+        { id: 'transport', name: '交通', icon: '🚕' },
+        { id: 'entertainment', name: '娛樂', icon: '🎤' },
+        { id: 'general', name: '雜支', icon: '📝' }
+    ];
+
+
+    if (!currentUserId) {
+        currentUserId = 'ghost-' + Math.random().toString(36).substr(2, 8); 
+        localStorage.setItem('doggo_user_id', currentUserId);
+    }
+
+
+
+    function checkConnectionError(e) {
+        console.error(e);
+        if (e instanceof TypeError && e.message.includes('Failed to fetch')) {
+            alert("無法連線到後端！\n\n如果您正在使用線上的「預覽」功能，請注意：\n線上網頁無法存取您電腦的 Localhost 後端。\n\n請將 index.html 下載到電腦，直接開啟檔案測試。");
+        } else {
+            showToast('連線失敗');
+        }
+    }
+
+    async function apiCreateTrip(btn) {
+        const nameInput = document.getElementById('new-trip-name');
+        const myNameInput = document.getElementById('creator-name');
+        
+        const name = nameInput.value.trim();
+        const myName = myNameInput.value.trim();
+        const totalCount = parseInt(document.getElementById('initial-member-count').value) || 1;
+        const currency = document.getElementById('new-trip-currency').value;
+        
+        if (!name) {
+            showToast('請輸入行程名稱');
+            nameInput.focus();
+            return;
+        }
+        if (!myName) {
+            showToast('請輸入您的暱稱');
+            myNameInput.focus();
+            return;
+        }
+
+        btn.classList.add('loading');
+        try {
+
+            const newUserId = "user-" + myName;
+            currentUserId = newUserId;
+            localStorage.setItem('doggo_user_id', currentUserId);
+
+
+            const res = await fetch(`${API_BASE}/trips/?user_id=${currentUserId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, currency })
+            });
+            const data = await res.json();
+            
+            if (data.status === 'success') {
+                currentTripId = data.trip_id;
+                document.getElementById('trip-title-display').innerText = name;
+                
+
+                if (totalCount > 1) {
+                    const promises = [];
+                    for (let i = 2; i <= totalCount; i++) {
+                        const memberName = `成員${i}`;
+                        const memberId = "user-" + memberName;
+                        promises.push(
+                            fetch(`${API_BASE}/trips/members`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    trip_id: currentTripId,
+                                    user_id: memberId,
+                                    role: 'member'
+                                })
+                            })
+                        );
+                    }
+                    await Promise.all(promises);
+                }
+                
+                showToast('行程建立成功！');
+                
+                await fetchTripMembers();
+                updateTripSummary();
+                goToPage('page-trip-main');
+                
+                addTripToDashboardUI(name, data.trip_id);
+
+                document.getElementById('new-trip-name').value = '';
+                document.getElementById('creator-name').value = '';
+                document.getElementById('initial-member-count').value = '1';
+            } else {
+                showToast('錯誤：' + (data.detail || '未知錯誤'));
+            }
+        } catch (e) {
+            checkConnectionError(e);
+        } finally {
+            btn.classList.remove('loading');
+        }
+    }
+
+    async function fetchTripMembers() {
+        if (!currentTripId) return;
+        try {
+            const res = await fetch(`${API_BASE}/trips/${currentTripId}/members`);
+            const data = await res.json();
+            if (data.status === 'success') {
+                currentMembers = data.members;
+                renderTripMainMembers(); 
+                checkIdentityStatus();
+            }
+        } catch (e) {
+            console.error("無法取得成員", e);
+        }
+    }
+
+
+    async function apiOneClickAddMember(btn) {
+        const nextIndex = currentMembers.length + 1; 
+        const newMemberName = `成員${nextIndex}`;
+        const newUserId = "user-" + newMemberName; 
+        
+        if (btn) btn.classList.add('loading');
+
+        try {
+            const res = await fetch(`${API_BASE}/trips/members`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    trip_id: currentTripId,
+                    user_id: newUserId,
+                    role: 'member'
+                })
+            });
+            const data = await res.json();
+            if (data.status === 'success') {
+                showToast(`成功加入 ${newMemberName}`);
+                await fetchTripMembers(); 
+                renderManageMembersList(); 
+            } else {
+                showToast("新增失敗：" + data.message);
+            }
+        } catch (e) {
+            checkConnectionError(e);
+        } finally {
+            if (btn) btn.classList.remove('loading');
+        }
+    }
+
+
+    async function renameMember(oldUserId) {
+        const oldName = oldUserId.replace('user-', '').replace('ghost-', '');
+        const newName = prompt(`請輸入新的名稱 (原名: ${oldName})`, oldName);
+        
+        if (!newName || newName === oldName) return;
+        
+        const newUserId = "user-" + newName;
+        
+        try {
+
+            const res = await fetch(`${API_BASE}/trips/${currentTripId}/members/${oldUserId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    new_user_id: newUserId
+                })
+            });
+            const data = await res.json();
+            
+            if (data.status === 'success') {
+                showToast(`已更名為 ${newName}`);
+
+                if (currentUserId === oldUserId) {
+                    currentUserId = newUserId;
+                    localStorage.setItem('doggo_user_id', currentUserId);
+                }
+                await fetchTripMembers();
+                renderManageMembersList();
+            } else {
+                showToast("更名失敗：" + data.message);
+            }
+        } catch (e) {
+            checkConnectionError(e);
+        }
+    }
+
+    async function apiCreateExpense(btn) {
+        if (currentAmount <= 0) return showToast('請輸入金額');
+        
+        const payerEl = document.querySelector('#payer-list .active');
+        if (!payerEl) return showToast('請選擇誰付錢');
+        const payerId = payerEl.dataset.id;
+
+        const splitEls = document.querySelectorAll('#split-list .active');
+        if (splitEls.length === 0) return showToast('至少要有一人分擔');
+        
+        const description = document.getElementById('expense-desc').value.trim() || CATEGORIES.find(c => c.id === currentCategory).name;
+        
+        const splitCount = splitEls.length;
+        const amountPerPerson = currentAmount / splitCount; 
+
+        const splits = Array.from(splitEls).map(el => ({
+            user_id: el.dataset.id,
+            amount: amountPerPerson
+        }));
+
+        btn.classList.add('loading');
+        try {
+            const payload = {
+                trip_id: currentTripId,
+                payer_id: payerId,
+                amount: currentAmount,
+                currency: "TWD",
+                category: currentCategory,
+                description: description,
+                splits: splits
+            };
+
+            const res = await fetch(`${API_BASE}/expenses/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+
+            if (data.status === 'success') {
+                showToast('記帳成功！');
+                currentAmount = 0;
+                updateDisplay();
+                goToPage('page-trip-main');
+                updateTripSummary();
+            } else {
+                showToast('記帳失敗');
+            }
+        } catch (e) {
+            checkConnectionError(e);
+        } finally {
+            btn.classList.remove('loading');
+        }
+    }
+
+    async function updateTripSummary() {
+        if (!currentTripId) return;
+        try {
+            const res = await fetch(`${API_BASE}/expenses/summary/${currentTripId}`);
+            const data = await res.json();
+            
+            document.getElementById('total-amount').innerText = data.total_spent.toLocaleString();
+            
+            const head = document.getElementById('dog-head');
+            if (head) {
+                head.style.transform = 'scale(1.2)';
+                setTimeout(() => head.style.transform = 'scale(1)', 200);
+            }
+
+            if (data.expenses) {
+                renderTransactionList(data.expenses);
+            }
+
+            if (data.balances) {
+                renderBalanceChart(data.balances);
+                updateSmartSuggestion(data.balances);
+            }
+
+        } catch (e) {
+            console.error("更新摘要失敗", e);
+        }
+    }
+
+    function renderBalanceChart(balances) {
+        const container = document.getElementById('balance-chart-container');
+        container.innerHTML = '';
+
+        const userIds = Object.keys(balances);
+        if (userIds.length === 0) {
+            container.innerHTML = '<div style="text-align:center; color:#ccc; font-size:12px;">暫無數據</div>';
+            return;
+        }
+
+        const maxVal = Math.max(...Object.values(balances).map(Math.abs)) || 1;
+
+        userIds.forEach(userId => {
+            const amount = balances[userId];
+            const name = getMemberName(userId);
+            const absAmount = Math.abs(amount);
+            const percent = (absAmount / maxVal) * 100;
+            const isNegative = amount < 0; 
+            
+
+            const amountStr = (isNegative ? '-' : '+') + '$' + Math.round(absAmount).toLocaleString();
+            const colorClass = isNegative ? 'red' : 'green';
+
+            const row = document.createElement('div');
+            row.className = 'balance-row';
+            
+
+            let leftBar = '';
+            if (isNegative && absAmount > 0) {
+                leftBar = `<div class="balance-bar red" style="width: ${percent}%"></div>`;
+            }
+            
+
+            let rightBar = '';
+            if (!isNegative && absAmount > 0) {
+                rightBar = `<div class="balance-bar green" style="width: ${percent}%"></div>`;
+            }
+
+            row.innerHTML = `
+                <div class="balance-name">${name}</div>
+                <div class="balance-bar-container">
+                    <div class="balance-half left">${leftBar}</div>
+                    <div class="balance-half right">${rightBar}</div>
+                </div>
+                <div class="balance-val ${colorClass}">${amountStr}</div>
+            `;
+            container.appendChild(row);
+        });
+    }
+
+
+    function updateSmartSuggestion(balances) {
+        const box = document.getElementById('smart-suggestion');
+        const text = document.getElementById('suggestion-text');
+        
+        let minVal = 0;
+        let debtorId = null;
+
+        for (const [uid, amount] of Object.entries(balances)) {
+            if (amount < minVal) {
+                minVal = amount;
+                debtorId = uid;
+            }
+        }
+
+        if (debtorId && minVal < -10) { 
+            const name = getMemberName(debtorId);
+            text.innerHTML = `<strong>${name}</strong> 目前欠最多錢，叫他付錢，汪！`;
+            box.style.display = 'flex';
+        } else {
+            box.style.display = 'none';
+        }
+    }
+
+
+    
+    async function goToSettlement() {
+        if (!currentTripId) return;
+        goToPage('page-settle');
+        
+        const listContainer = document.getElementById('settlement-list');
+        const loading = document.getElementById('settlement-loading');
+        const empty = document.getElementById('settlement-empty');
+        
+        listContainer.innerHTML = '';
+        loading.style.display = 'block';
+        empty.style.display = 'none';
+
+        try {
+
+            const res = await fetch(`${API_BASE}/expenses/summary/${currentTripId}`);
+            const data = await res.json();
+            const suggestions = data.suggested_payments || [];
+
+            loading.style.display = 'none';
+
+            if (suggestions.length === 0) {
+                empty.style.display = 'block';
+                return;
+            }
+
+
+            suggestions.forEach(item => {
+                const fromName = getMemberName(item.from);
+                const toName = getMemberName(item.to);
+
+                const card = document.createElement('div');
+                card.className = 'settle-card';
+                card.innerHTML = `
+                    <div class="settle-info">
+                        <div style="display:flex; align-items:center;">
+                            <div class="settle-avatar">${fromName.substr(0,1)}</div>
+                            <span style="font-weight:bold; margin-left:8px;">${fromName}</span>
+                        </div>
+                        <div class="settle-arrow">
+                            <span>↓</span> <span style="font-size:12px;">給予</span>
+                        </div>
+                        <div style="display:flex; align-items:center;">
+                            <div class="settle-avatar" style="background:#FFE0D0; color:var(--primary);">${toName.substr(0,1)}</div>
+                            <span style="font-weight:bold; margin-left:8px;">${toName}</span>
+                        </div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div class="settle-amount">$${item.amount.toLocaleString()}</div>
+                        <button class="btn" style="padding:4px 8px; font-size:12px; height:auto; margin-top:8px; background:#EDF2F7; color:var(--text-main); box-shadow:none;" onclick="showToast('複製帳號功能開發中')">複製帳號</button>
+                    </div>
+                `;
+                listContainer.appendChild(card);
+            });
+
+        } catch (e) {
+            console.error(e);
+            loading.style.display = 'none';
+            checkConnectionError(e);
+        }
+    }
+
+
+    function renderTransactionList(expenses) {
+        const container = document.getElementById('transaction-list');
+        container.innerHTML = '';
+
+        if (expenses.length === 0) {
+            container.innerHTML = '<div style="text-align:center; color:#A0AEC0; padding:20px;">暫無明細</div>';
+            return;
+        }
+
+        expenses.forEach(exp => {
+            const payerName = getMemberName(exp.payer_id);
+            const dateObj = new Date(exp.created_at);
+
+            const dateTimeStr = dateObj.toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            
+
+            const cat = CATEGORIES.find(c => c.id === exp.category);
+            const icon = cat ? cat.icon : '📝';
+
+            const div = document.createElement('div');
+            div.className = 'tx-card';
+            div.innerHTML = `
+                <div style="display:flex; align-items:center; width:100%;">
+                    <div class="tx-icon">${icon}</div>
+                    <div class="tx-info">
+                        <div class="tx-title">${exp.description || '一般消費'}</div>
+                        <div class="tx-meta">${payerName} 先付 • ${dateTimeStr}</div>
+                    </div>
+                    <div class="tx-amount">$${exp.amount.toLocaleString()}</div>
+                </div>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function getMemberName(userId) {
+        if (!userId) return "未知";
+        const member = currentMembers.find(m => m.user_id === userId);
+        if (member) {
+            return member.user_id.replace('user-', '').replace('ghost-', '隱形房主');
+        }
+        return userId.replace('user-', '');
+    }
+
+    
+    function login() {
+        goToPage('page-dashboard');
+    }
+
+    function goToPage(pageId) {
+        document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+        document.getElementById(pageId).classList.add('active');
+    }
+
+    function checkIdentityStatus() {
+        const alertBox = document.getElementById('identity-alert');
+        if (currentUserId.startsWith('ghost-')) {
+            alertBox.style.display = 'block';
+        } else {
+            alertBox.style.display = 'none';
+        }
+    }
+
+    function claimIdentity(targetUserId) {
+        if (confirm(`確定要將身分切換為 ${targetUserId.replace('user-', '')} 嗎？`)) {
+            currentUserId = targetUserId;
+            localStorage.setItem('doggo_user_id', currentUserId);
+            showToast(`身分已切換為 ${targetUserId.replace('user-', '')}`);
+            checkIdentityStatus();
+            renderManageMembersList();
+        }
+    }
+
+    function renderTripMainMembers() {
+        const container = document.getElementById('member-list-display');
+        container.innerHTML = '';
+        
+        const realMembers = currentMembers.filter(m => !m.user_id.startsWith('ghost-'));
+        const displayCount = 3;
+        const displayMembers = realMembers.slice(0, displayCount);
+        
+        displayMembers.forEach(m => {
+            const chip = document.createElement('div');
+            chip.className = `member-chip ${m.user_id === currentUserId ? 'me' : ''}`;
+            chip.innerText = m.user_id.replace('user-', '');
+            container.appendChild(chip);
+        });
+
+        if (realMembers.length > displayCount) {
+            const moreChip = document.createElement('div');
+            moreChip.className = 'member-chip';
+            moreChip.style.background = '#e2e8f0';
+            moreChip.innerText = `+${realMembers.length - displayCount}`;
+            container.appendChild(moreChip);
+        }
+    }
+
+    function goToManageMembers() {
+        renderManageMembersList();
+        goToPage('page-manage-members');
+    }
+
+    function renderManageMembersList() {
+        const container = document.getElementById('manage-members-list');
+        container.innerHTML = '';
+        
+        const sortedMembers = [...currentMembers].sort((a, b) => {
+            if (a.user_id === currentUserId) return -1;
+            if (b.user_id === currentUserId) return 1;
+            
+            const nameA = a.user_id.replace('user-', '').replace('ghost-', '');
+            const nameB = b.user_id.replace('user-', '').replace('ghost-', '');
+            
+            return nameA.localeCompare(nameB, undefined, { numeric: true, sensitivity: 'base' });
+        });
+        
+        sortedMembers.forEach(m => {
+            if (m.user_id.startsWith('ghost-') && m.user_id !== currentUserId) return;
+
+            const isMe = m.user_id === currentUserId;
+            const displayName = m.user_id.startsWith('ghost-') ? '隱形房主 (未命名)' : m.user_id.replace('user-', '');
+
+            const item = document.createElement('div');
+            item.className = 'manage-member-item';
+            
+            let actionHtml = '';
+
+            let editHtml = '';
+            
+            if (!m.user_id.startsWith('ghost-')) {
+                editHtml = `<button class="edit-btn" onclick="renameMember('${m.user_id}')">✎</button>`;
+            }
+
+            if (isMe) {
+                actionHtml = '<span style="font-size:12px; color:var(--primary); font-weight:bold;">● 本人</span>';
+            } else if (!m.user_id.startsWith('ghost-')) {
+                actionHtml = `<button class="btn" style="width:auto; padding:6px 12px; font-size:12px; height:auto;" onclick="claimIdentity('${m.user_id}')">這是我</button>`;
+            }
+
+            item.innerHTML = `
+                <div style="font-weight:500;">${displayName}</div>
+                <div style="display:flex; align-items:center;">
+                    ${editHtml}
+                    ${actionHtml}
+                </div>
+            `;
+            container.appendChild(item);
+        });
+    }
+
+    function prepareAddExpense() {
+        currentAmount = 0;
+        updateDisplay();
+        
+
+        document.getElementById('expense-desc').value = '';
+        document.getElementById('expense-date').valueAsDate = new Date(); 
+        currentCategory = 'food'; 
+        
+        const catContainer = document.getElementById('category-list');
+        catContainer.innerHTML = '';
+        CATEGORIES.forEach(c => {
+            const chip = document.createElement('div');
+            chip.className = `category-chip ${c.id === currentCategory ? 'active' : ''}`;
+            chip.innerHTML = `${c.icon} ${c.name}`;
+            chip.onclick = function() {
+
+                currentCategory = c.id;
+                document.querySelectorAll('.category-chip').forEach(el => el.classList.remove('active'));
+                this.classList.add('active');
+            };
+            catContainer.appendChild(chip);
+        });
+
+        const payerList = document.getElementById('payer-list');
+        const splitList = document.getElementById('split-list');
+        payerList.innerHTML = '';
+        splitList.innerHTML = '';
+
+        const realMembers = currentMembers.filter(m => !m.user_id.startsWith('ghost-'));
+
+        if (realMembers.length === 0) {
+            payerList.innerHTML = '<div style="color:#aaa; font-size:12px; padding:10px;">請先到「管理成員」新增旅伴</div>';
+            return goToPage('page-add-expense');
+        }
+
+        realMembers.forEach(m => {
+            const pDiv = document.createElement('div');
+            pDiv.className = `user-avatar ${m.user_id === currentUserId ? 'active' : ''}`;
+            pDiv.innerText = m.user_id.replace('user-', ''); 
+            pDiv.dataset.id = m.user_id;
+            pDiv.onclick = function() {
+                document.querySelectorAll('#payer-list .user-avatar').forEach(el => el.classList.remove('active'));
+                this.classList.add('active');
+            };
+            payerList.appendChild(pDiv);
+
+            const sDiv = document.createElement('div');
+            sDiv.className = 'user-avatar active';
+            sDiv.innerText = m.user_id.replace('user-', '');
+            sDiv.dataset.id = m.user_id;
+            sDiv.onclick = function() {
+                this.classList.toggle('active');
+            };
+            splitList.appendChild(sDiv);
+        });
+
+        goToPage('page-add-expense');
+    }
+
+    function addTripToDashboardUI(name, id) {
+        const container = document.getElementById('trip-list-container');
+        if(container.innerText.includes('還沒有行程')) container.innerHTML = '';
+        
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `<div style="font-weight:bold;">${name}</div><div style="font-size:12px; color:#aaa;">ID: ${id.substr(0,8)}...</div>`;
+        card.onclick = () => {
+            currentTripId = id;
+            document.getElementById('trip-title-display').innerText = name;
+            goToPage('page-trip-main');
+            fetchTripMembers(); 
+            updateTripSummary();
+        };
+        container.prepend(card);
+    }
+
+    function addNumber(num) {
+        if (currentAmount.toString().length < 8) {
+            currentAmount = parseInt(currentAmount.toString() + num.toString());
+        }
+        updateDisplay();
+    }
+    function clearNumber() { currentAmount = 0; updateDisplay(); }
+    function backspace() {
+        let s = currentAmount.toString();
+        currentAmount = s.length > 1 ? parseInt(s.substring(0, s.length - 1)) : 0;
+        updateDisplay();
+    }
+    function updateDisplay() {
+        document.getElementById('input-display').innerText = currentAmount.toLocaleString();
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.innerText = msg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+</script>
+
+</body>
+</html>

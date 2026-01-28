@@ -1,0 +1,36 @@
+------------------------------------------------
+
+Security: NEVER upload environment variables
+
+------------------------------------------------
+
+.env
+.env.local
+.env.*
+
+------------------------------------------------
+
+Python: Ignore compiled files and virtual envs
+
+------------------------------------------------
+
+pycache/
+*.py[cod]
+*$py.class
+venv/
+env/
+.venv/
+doggo-env/
+bill-env/
+
+------------------------------------------------
+
+IDE & System specific
+
+------------------------------------------------
+
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
